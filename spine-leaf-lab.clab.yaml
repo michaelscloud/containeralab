@@ -1,0 +1,82 @@
+# =============================================================================
+# ContainerLab Starter Topology — Spine-Leaf with Telemetry
+# =============================================================================
+# A small but realistic lab: 2 spines, 2 leaves, 2 clients, plus a
+# Grafana/Prometheus stack for streaming telemetry.
+#
+# Works on:
+#   - Mac Mini (OrbStack) — SR Linux is ARM64-native
+#   - GCP VM              — SR Linux + nested virt for VM-based NOS
+#
+# Deploy:
+#   sudo containerlab deploy -t spine-leaf-lab.clab.yaml
+#
+# Destroy:
+#   sudo containerlab destroy -t spine-leaf-lab.clab.yaml
+#
+# Graph (opens browser):
+#   sudo containerlab graph -t spine-leaf-lab.clab.yaml
+# =============================================================================
+
+name: spine-leaf-lab
+
+topology:
+  defaults:
+    kind: nokia_srlinux
+
+  kinds:
+    nokia_srlinux:
+      image: ghcr.io/nokia/srlinux:latest
+
+  nodes:
+    # ---- Spines ----
+    spine1:
+      type: ixr-d2l
+    spine2:
+      type: ixr-d2l
+
+    # ---- Leaves ----
+    leaf1:
+      type: ixr-d3l
+    leaf2:
+      type: ixr-d3l
+
+    # ---- Clients (plain Linux containers) ----
+    client1:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool:latest
+    client2:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool:latest
+
+    # ---- Telemetry stack (optional — comment out if resources tight) ----
+    grafana:
+      kind: linux
+      image: grafana/grafana:latest
+      ports:
+        - "3000:3000"
+      env:
+        GF_SECURITY_ADMIN_PASSWORD: admin
+        GF_SECURITY_ADMIN_USER: admin
+
+    prometheus:
+      kind: linux
+      image: prom/prometheus:latest
+      ports:
+        - "9090:9090"
+      binds:
+        - prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+
+  links:
+    # ---- Spine-to-Leaf fabric (uplinks on leaf ports 31-32) ----
+    - endpoints: ["spine1:e1-1", "leaf1:e1-31"]
+    - endpoints: ["spine1:e1-2", "leaf2:e1-31"]
+    - endpoints: ["spine2:e1-1", "leaf1:e1-32"]
+    - endpoints: ["spine2:e1-2", "leaf2:e1-32"]
+
+    # ---- Clients to leaves (access ports) ----
+    - endpoints: ["leaf1:e1-1", "client1:eth1"]
+    - endpoints: ["leaf2:e1-1", "client2:eth1"]
+
+    # ---- Telemetry (management network — auto-connected) ----
+    # Grafana and Prometheus connect via the default management network

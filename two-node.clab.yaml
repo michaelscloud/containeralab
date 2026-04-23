@@ -1,0 +1,32 @@
+# =============================================================================
+# ContainerLab — Minimal First Lab (2 nodes)
+# =============================================================================
+# The simplest possible topology to verify your setup works.
+# Two SR Linux nodes connected back-to-back.
+#
+# Deploy:
+#   sudo containerlab deploy -t two-node.clab.yaml
+#
+# Connect to nodes:
+#   ssh admin@clab-two-node-srl1    (password: NokiaSrl1!)
+#   ssh admin@clab-two-node-srl2    (password: NokiaSrl1!)
+#
+# Destroy:
+#   sudo containerlab destroy -t two-node.clab.yaml
+# =============================================================================
+
+name: two-node
+
+topology:
+  nodes:
+    srl1:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:latest
+      type: ixr-d2l
+    srl2:
+      kind: nokia_srlinux
+      image: ghcr.io/nokia/srlinux:latest
+      type: ixr-d2l
+
+  links:
+    - endpoints: ["srl1:e1-1", "srl2:e1-1"]
